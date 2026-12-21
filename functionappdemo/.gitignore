@@ -1,0 +1,22 @@
+# Local credentials and Azure Functions settings
+.env
+**/local.settings.json
+**/secrets.json
+
+# .NET build and test output
+**/bin/
+**/obj/
+**/TestResults/
+coverage/
+
+# Local emulator state
+.azurite/
+azurite-data/
+
+# Editors and OS
+.vs/
+.vscode/*.user
+*.user
+*.suo
+Thumbs.db
+.DS_Store

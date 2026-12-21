@@ -1,0 +1,183 @@
+openapi: 3.0.3
+info:
+  title: Appraisal Submission API
+  version: 1.0.0
+  description: >
+    Accepts and validates dummy appraisal details without persisting them.
+    Function keys are a temporary platform boundary, not user authentication;
+    the API Login identity-provider choice remains unresolved.
+servers:
+  - url: http://localhost:7071/api
+paths:
+  /appraisals:
+    post:
+      operationId: submitAppraisal
+      summary: Submit an appraisal for manager review
+      security:
+        - FunctionKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppraisalSubmission"
+            example:
+              employeeId: E-1042
+              employeeName: Taylor Employee
+              managerName: Morgan Manager
+              reviewPeriod: FY2026
+              rating: 4
+              comments: Strong progress.
+      responses:
+        "200":
+          description: Submission accepted; no appraisal details were persisted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppraisalReceipt"
+        "400":
+          description: The request body is empty or malformed JSON.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "401":
+          description: Function key is missing or invalid; rejected by the Functions host.
+        "403":
+          description: Function key is not authorized; rejected by the Functions host.
+        "422":
+          description: The JSON is valid but its fields fail validation.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+        "500":
+          description: Unexpected server error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+  /health:
+    get:
+      operationId: getHealth
+      summary: Check the application handler health
+      security: []
+      responses:
+        "200":
+          description: Application handler is available.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+        "503":
+          description: Application handler is unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+  /openapi.yaml:
+    get:
+      operationId: getOpenApiDocument
+      summary: Retrieve this OpenAPI document
+      security: []
+      responses:
+        "200":
+          description: The OpenAPI specification in YAML format.
+          content:
+            application/yaml:
+              schema:
+                type: string
+        "500":
+          description: The OpenAPI document is unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiErrorResponse"
+components:
+  securitySchemes:
+    FunctionKey:
+      type: apiKey
+      in: header
+      name: x-functions-key
+  schemas:
+    AppraisalSubmission:
+      type: object
+      required:
+        - employeeId
+        - employeeName
+        - managerName
+        - reviewPeriod
+        - rating
+      properties:
+        employeeId:
+          type: string
+          maxLength: 64
+        employeeName:
+          type: string
+          maxLength: 120
+        managerName:
+          type: string
+          maxLength: 120
+        reviewPeriod:
+          type: string
+          maxLength: 40
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        comments:
+          type: string
+          nullable: true
+          maxLength: 2000
+    AppraisalReceipt:
+      type: object
+      required:
+        - submissionId
+        - status
+        - receivedAt
+      properties:
+        submissionId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          example: received
+        receivedAt:
+          type: string
+          format: date-time
+    ApiErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: object
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+              enum:
+                - VALIDATION_ERROR
+                - INVALID_JSON
+                - AUTHENTICATION_REQUIRED
+                - INTERNAL_ERROR
+            message:
+              type: string
+            details:
+              type: object
+              nullable: true
+    HealthResponse:
+      type: object
+      required:
+        - status
+        - services
+      properties:
+        status:
+          type: string
+          enum: [healthy, unhealthy]
+        services:
+          type: object
+          additionalProperties:
+            type: string
